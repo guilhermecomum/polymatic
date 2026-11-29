@@ -82,6 +82,7 @@ function Channel({
     const sequence = new Tone.Sequence({
       callback: tick,
       events: [...Array(size).keys()],
+      subdivision: `${size}n`,
     }).start(0);
 
     sequenceRef.current = sequence;
