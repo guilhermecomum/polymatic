@@ -484,6 +484,7 @@ export default function Index() {
           <Channel
             key={track.id}
             track={track}
+            bpm={bpm}
             onDelete={handleDelete}
             onEditInstrument={handleEditInstrument}
             onEditPattern={handleEditPattern}

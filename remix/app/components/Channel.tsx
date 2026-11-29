@@ -3,7 +3,11 @@ import { TrashIcon } from "@heroicons/react/16/solid";
 import Guia from "./Guia";
 import * as Tone from "tone";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
-import { resolvePattern } from "~/framework/patterns";
+import {
+  frequencyToNote,
+  getPulseFrequency,
+  resolvePattern,
+} from "~/framework/patterns";
 import { instruments } from "~/framework/instruments";
 
 type Channel = {
@@ -19,6 +23,7 @@ type Channel = {
 
 function Channel({
   track,
+  bpm = 120,
   onDelete,
   onEditInstrument,
   onEditPattern,
@@ -27,6 +32,7 @@ function Channel({
   onEditMuted,
 }: {
   track: Channel;
+  bpm?: number;
   onDelete: (id: number) => void;
   onEditInstrument: (id: number, sample: string) => void;
   onEditPattern: (id: number, pattern: string) => void;
@@ -40,11 +46,15 @@ function Channel({
   const playerRef = useRef<Tone.Player | null>(null);
   const sequenceRef = useRef<Tone.Sequence | null>(null);
   const channelRef = useRef<Tone.Channel | null>(null);
+  const lastDrawTimeRef = useRef<number>(-Infinity);
   // O padrão binário é sempre derivado do estado canônico
   // {pulses, steps, offset, customPattern?} — nunca armazenado
   const necklace = resolvePattern(track);
   const pattern = necklace.join("");
   const size = necklace.length;
+  const activePulses = necklace.reduce<number>((sum, step) => sum + step, 0);
+  const pulseHz = getPulseFrequency(activePulses, bpm);
+  const pitch = frequencyToNote(pulseHz);
 
   useEffect(() => {
     // Start audio context on user interaction
@@ -71,6 +81,9 @@ function Channel({
 
     playerRef.current = player;
 
+    const MIN_DRAW_INTERVAL_SEC = 1 / 30;
+    lastDrawTimeRef.current = -Infinity;
+
     const tick = (time: number, step: number) => {
       if (!isActive) return;
 
@@ -78,11 +91,16 @@ function Channel({
         playerRef.current.start(time);
       }
 
-      Tone.getDraw().schedule(() => {
-        if (isActive) {
-          setCurrentStep(step);
-        }
-      }, time);
+      // Throttle UI redraws above 30 steps/sec so high-BPM / audio-rate
+      // rhythms don't flood Tone.Draw and React on the main thread
+      if (time - lastDrawTimeRef.current >= MIN_DRAW_INTERVAL_SEC) {
+        lastDrawTimeRef.current = time;
+        Tone.getDraw().schedule(() => {
+          if (isActive) {
+            setCurrentStep(step);
+          }
+        }, time);
+      }
     };
 
     const sequence = new Tone.Sequence({
@@ -176,7 +194,18 @@ function Channel({
           />
         </div>
         <div className="flex flex-col space-y-4 justify-center items-center">
-          <p className="text-center">Padrão: {pattern}</p>
+          <div className="text-center">
+            <p>Padrão: {pattern}</p>
+            {pitch && (
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-red-950/80 px-2.5 py-0.5 font-mono text-xs text-red-300 border border-red-800/70">
+                <span>♪ {pitch.note}</span>
+                <span className="text-red-400/80">
+                  ({pitch.cents >= 0 ? `+${pitch.cents}` : pitch.cents}¢)
+                </span>
+                <span>· {pulseHz.toFixed(1)} Hz</span>
+              </p>
+            )}
+          </div>
           <div className="flex space-x-2">
             <span>Rotação:</span>
             <input

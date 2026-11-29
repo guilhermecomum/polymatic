@@ -6,6 +6,9 @@ import {
   resolvePattern,
   inferPatternSource,
   parsePatternInput,
+  getPulseFrequency,
+  getStepFrequency,
+  frequencyToNote,
 } from "../patterns";
 
 describe("createPattern", () => {
@@ -145,5 +148,25 @@ describe("parsePatternInput", () => {
     );
     expect(() => parsePatternInput("")).toThrow("Padrão inválido!");
     expect(() => parsePatternInput("abc")).toThrow("Padrão inválido!");
+  });
+});
+
+describe("rhythm-to-pitch helpers", () => {
+  it("computes pulse and step frequencies from 1-bar = 4 beats", () => {
+    expect(getPulseFrequency(4, 120)).toBe(2);
+    expect(getPulseFrequency(4, 5000)).toBeCloseTo(83.333, 2);
+    expect(getStepFrequency(12, 130)).toBeCloseTo(6.5, 4);
+    expect(getPulseFrequency(0, 120)).toBe(0);
+    expect(getPulseFrequency(4, 0)).toBe(0);
+  });
+
+  it("maps audio-rate frequencies (>= 20 Hz) to musical notes", () => {
+    expect(frequencyToNote(19.9)).toBeNull();
+    expect(frequencyToNote(440)).toEqual({ note: "A4", cents: 0 });
+    expect(frequencyToNote(220)).toEqual({ note: "A3", cents: 0 });
+    // 3:4:5 polyrhythm at 5000 BPM forms a B1 - E2 - G#2 major triad
+    expect(frequencyToNote(getPulseFrequency(3, 5000))?.note).toBe("B1");
+    expect(frequencyToNote(getPulseFrequency(4, 5000))?.note).toBe("E2");
+    expect(frequencyToNote(getPulseFrequency(5, 5000))?.note).toBe("G#2");
   });
 });

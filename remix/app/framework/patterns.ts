@@ -79,12 +79,57 @@ function parsePatternInput(input: string): PatternSource {
   throw new Error("Padrão inválido!");
 }
 
+const NOTE_NAMES = [
+  "C",
+  "C#",
+  "D",
+  "D#",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "A#",
+  "B",
+] as const;
+
+const PITCH_THRESHOLD_HZ = 20;
+
+function getPulseFrequency(pulses: number, bpm: number): number {
+  if (pulses <= 0 || bpm <= 0 || !Number.isFinite(bpm)) return 0;
+  return (pulses * bpm) / 240;
+}
+
+function getStepFrequency(steps: number, bpm: number): number {
+  if (steps <= 0 || bpm <= 0 || !Number.isFinite(bpm)) return 0;
+  return (steps * bpm) / 240;
+}
+
+function frequencyToNote(
+  hz: number
+): { note: string; cents: number } | null {
+  if (!Number.isFinite(hz) || hz < PITCH_THRESHOLD_HZ) return null;
+
+  const midi = 69 + 12 * Math.log2(hz / 440);
+  const nearest = Math.round(midi);
+  const cents = Math.round((midi - nearest) * 100);
+  const noteName = NOTE_NAMES[((nearest % 12) + 12) % 12];
+  const octave = Math.floor(nearest / 12) - 1;
+
+  return { note: `${noteName}${octave}`, cents };
+}
+
 export {
   MAX_STEPS,
+  PITCH_THRESHOLD_HZ,
   createPattern,
   rotatePattern,
   resolvePattern,
   inferPatternSource,
   parsePatternInput,
+  getPulseFrequency,
+  getStepFrequency,
+  frequencyToNote,
 };
 export type { PatternSource };
