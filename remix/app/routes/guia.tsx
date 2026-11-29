@@ -131,10 +131,16 @@ export default function Index() {
     setChannels(channels.map((p) => (p.id == id ? { ...p, muted } : p)));
   const handlePlay = () => Tone.getTransport().start();
 
-  const handlePause = () => Tone.getTransport().stop();
+  const handlePause = () => {
+    Tone.getDraw().cancel(0);
+    Tone.getTransport().stop();
+  };
 
   const handleBPM = (bpm: number) => {
-    Tone.getTransport().bpm.value = bpm;
+    if (Number.isFinite(bpm) && bpm >= 1 && bpm <= 5000) {
+      Tone.getDraw().cancel(0);
+      Tone.getTransport().bpm.value = bpm;
+    }
   };
 
   return (

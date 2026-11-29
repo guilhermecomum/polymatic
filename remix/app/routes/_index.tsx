@@ -158,6 +158,7 @@ export default function Index() {
   });
 
   const [bpm, setBpm] = useState(initialBpm);
+  const [bpmInput, setBpmInput] = useState(String(initialBpm));
   const [pattern, setPattern] = useState<string>("");
   const [sample, setSample] = useState(
     "/samples/brazilian-percussion/agogo1.wav"
@@ -174,6 +175,7 @@ export default function Index() {
         initialChannels.map((c, i) => toChannelType(c, Date.now() + i))
       );
       setBpm(initialBpm);
+      setBpmInput(String(initialBpm));
       setSearchParams({}, { replace: true });
     }
   }, [initialChannels]);
@@ -226,9 +228,12 @@ export default function Index() {
     };
   }, [sample]);
 
-  // Update BPM when it changes
+  // Update BPM when a valid tempo is committed (avoids 0/partial values while typing)
   useEffect(() => {
-    Tone.getTransport().bpm.value = bpm;
+    if (Number.isFinite(bpm) && bpm >= 1 && bpm <= 5000) {
+      Tone.getDraw().cancel(0);
+      Tone.getTransport().bpm.value = bpm;
+    }
   }, [bpm]);
 
   const previewSample = () => {
@@ -252,6 +257,7 @@ export default function Index() {
     ]);
     const transport = Tone.getTransport();
     if (transport.state === "started") {
+      Tone.getDraw().cancel(0);
       transport.stop();
       transport.start();
     }
@@ -288,6 +294,7 @@ export default function Index() {
     );
     const transport = Tone.getTransport();
     if (transport.state === "started") {
+      Tone.getDraw().cancel(0);
       transport.stop();
       transport.start();
     }
@@ -297,6 +304,7 @@ export default function Index() {
     setChannels(channels.map((p) => (p.id == id ? { ...p, offset } : p)));
     const transport = Tone.getTransport();
     if (transport.state === "started") {
+      Tone.getDraw().cancel(0);
       transport.stop();
       transport.start();
     }
@@ -309,10 +317,30 @@ export default function Index() {
     setChannels(channels.map((p) => (p.id == id ? { ...p, muted } : p)));
   const handlePlay = () => Tone.getTransport().start();
 
-  const handlePause = () => Tone.getTransport().stop();
+  const handlePause = () => {
+    Tone.getDraw().cancel(0);
+    Tone.getTransport().stop();
+  };
 
-  const handleBPM = (newBpm: number) => {
-    setBpm(newBpm);
+  const handleBPMChange = (rawValue: string) => {
+    setBpmInput(rawValue);
+    const parsed = Number(rawValue);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 5000) {
+      setBpm(parsed);
+    }
+  };
+
+  const handleBPMBlur = () => {
+    const parsed = Number(bpmInput);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 5000) {
+      const clamped = Number.isFinite(parsed)
+        ? Math.min(5000, Math.max(1, Math.round(parsed)))
+        : bpm;
+      setBpm(clamped);
+      setBpmInput(String(clamped));
+    } else {
+      setBpmInput(String(parsed));
+    }
   };
 
   const handleShare = () => {
@@ -419,9 +447,12 @@ export default function Index() {
             <input
               type="number"
               name="bpm"
+              min={1}
+              max={5000}
               className="flex-1 block text-black rounded-r-md pl-2 border-gray-300 sm:text-sm w-20"
-              value={bpm}
-              onChange={(e) => handleBPM(Number(e.target.value))}
+              value={bpmInput}
+              onChange={(e) => handleBPMChange(e.target.value)}
+              onBlur={handleBPMBlur}
             />
           </div>
 

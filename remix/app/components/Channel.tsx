@@ -57,6 +57,8 @@ function Channel({
   }, []);
 
   useEffect(() => {
+    let isActive = true;
+
     const channel = new Tone.Channel({
       volume: percentToDb(volume),
       mute: muted,
@@ -70,12 +72,16 @@ function Channel({
     playerRef.current = player;
 
     const tick = (time: number, step: number) => {
-      if (necklace[step] && playerRef.current) {
+      if (!isActive) return;
+
+      if (necklace[step] && playerRef.current?.loaded) {
         playerRef.current.start(time);
       }
 
       Tone.getDraw().schedule(() => {
-        setCurrentStep(step);
+        if (isActive) {
+          setCurrentStep(step);
+        }
       }, time);
     };
 
@@ -88,11 +94,11 @@ function Channel({
     sequenceRef.current = sequence;
 
     if (Tone.getContext().transport.state !== "started") {
-      sequenceRef.current.start();
       Tone.getContext().transport.start();
     }
 
     return () => {
+      isActive = false;
       try {
         // Check if the sequence is actually playing before stopping it
         if (sequenceRef.current && sequenceRef.current.state === "started") {
@@ -118,7 +124,14 @@ function Channel({
         console.error("Error during cleanup:", error);
       }
     };
-  }, [pattern, sample, size, volume, muted]);
+  }, [pattern, sample, size]);
+
+  useEffect(() => {
+    channelRef.current?.set({
+      volume: percentToDb(volume),
+      mute: muted,
+    });
+  }, [volume, muted]);
 
   const handleDelete = () => {
     onDelete(id);

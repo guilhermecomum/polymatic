@@ -1,4 +1,13 @@
-import { useEffect, useRef, useCallback, useMemo } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { createPattern } from "~/framework/patterns";
 import {
   connectDots,
@@ -77,15 +86,16 @@ export default function Guia({
         connectDots(context, patternDots);
       }
 
-      const beatX = patternPos.current[currentStep].x;
-      const beatY = patternPos.current[currentStep].y;
-      drawDotBeat(context, beatX, beatY);
+      const beatPos = patternPos.current[currentStep] ?? patternPos.current[0];
+      if (beatPos) {
+        drawDotBeat(context, beatPos.x, beatPos.y);
+      }
     },
     [necklace, currentStep],
   );
 
-  // Handle canvas rendering with proper dependencies
-  useEffect(() => {
+  // Paint synchronously before browser repaint so beat dot stays aligned with Tone.Draw
+  useIsomorphicLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -93,8 +103,6 @@ export default function Guia({
     if (!context) return;
 
     draw(context);
-
-    // No dependency on draw itself since it's wrapped in useCallback
   }, [draw]);
 
   const handleClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
