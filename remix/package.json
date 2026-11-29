@@ -9,7 +9,10 @@
     "lint": "eslint --ignore-path .gitignore --cache --cache-location ./node_modules/.cache/eslint .",
     "start": "remix-serve ./build/server/index.js",
     "typecheck": "tsc",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "test": "vitest run",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed-map.ts",
+    "db:make-admin": "tsx scripts/make-admin.ts"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.2",
@@ -20,6 +23,7 @@
     "bcryptjs": "^3.0.3",
     "isbot": "^4.1.0",
     "kysely": "^0.28.3",
+    "mapbox-gl": "^3.36.0",
     "pg": "^8.16.3",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -28,6 +32,7 @@
   "devDependencies": {
     "@remix-run/dev": "^2.16.5",
     "@types/bcryptjs": "^2.4.6",
+    "@types/mapbox-gl": "^3.5.0",
     "@types/pg": "^8.15.4",
     "@types/react": "^18.2.20",
     "@types/react-dom": "^18.2.7",

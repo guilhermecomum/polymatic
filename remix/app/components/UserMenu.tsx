@@ -8,6 +8,8 @@ interface UserMenuProps {
     id: string;
     name: string;
     email: string;
+    is_admin?: boolean;
+    is_cartographer?: boolean;
   } | null;
 }
 
@@ -64,6 +66,20 @@ export function UserMenu({ user }: UserMenuProps) {
                 </Link>
               )}
             </MenuItem>
+            {(user.is_admin || user.is_cartographer) && (
+              <MenuItem>
+                {({ focus }) => (
+                  <Link
+                    to="/mapa/admin"
+                    className={`${
+                      focus ? "bg-gray-700" : ""
+                    } block px-4 py-2 text-sm text-gray-300`}
+                  >
+                    Admin do Mapa
+                  </Link>
+                )}
+              </MenuItem>
+            )}
             <MenuItem>
               {({ focus }) => (
                 <Form method="post" action="/logout">

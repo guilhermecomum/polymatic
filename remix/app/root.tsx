@@ -68,9 +68,23 @@ export default function App() {
   return (
     <>
       <div className="flex justify-between items-center text-red p-4">
-        <Link className="text-[#cc2c11] text-3xl" to="/">
-          Polymatic 7.1.0
-        </Link>
+        <div className="flex items-center space-x-6">
+          <Link className="text-[#cc2c11] text-3xl" to="/">
+            Polymatic 7.2.0
+          </Link>
+          <Link
+            className="text-sm text-zinc-300 hover:text-white transition"
+            to="/"
+          >
+            Início
+          </Link>
+          <Link
+            className="text-sm text-zinc-300 hover:text-white transition"
+            to="/mapa"
+          >
+            Mapa
+          </Link>
+        </div>
         <UserMenu user={user} />
       </div>
       <Outlet />

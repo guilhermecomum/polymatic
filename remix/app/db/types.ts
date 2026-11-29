@@ -5,6 +5,8 @@ export interface User {
   email: string;
   name: string;
   password: string;
+  is_admin: Generated<boolean>;
+  is_cartographer: Generated<boolean>;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
 }
@@ -46,8 +48,42 @@ export interface Folder {
   updated_at: Generated<Date>;
 }
 
+export interface MapEntry {
+  id: string;
+  name: string;
+  country: string;
+  pattern: string;
+  description: string | null;
+  youtube_url: string | null;
+  latitude: number;
+  longitude: number;
+  bpm: Generated<number>;
+  sample: Generated<string>;
+  created_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface MapRoute {
+  id: string;
+  name: string;
+  description: string | null;
+  created_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface MapRouteEntry {
+  route_id: string;
+  entry_id: string;
+  position: number;
+}
+
 export interface Database {
   users: User;
   compositions: Composition;
   folders: Folder;
+  map_entries: MapEntry;
+  map_routes: MapRoute;
+  map_route_entries: MapRouteEntry;
 }
