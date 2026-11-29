@@ -17,13 +17,14 @@ import { Button } from "~/components/button";
 import * as Tone from "tone";
 import { useEffect, useRef, useState } from "react";
 import { Channel } from "~/components/Channel";
-import { createPattern } from "~/framework/patterns";
+import { inferPatternSource, parsePatternInput } from "~/framework/patterns";
 import { instruments } from "~/framework/instruments";
+import type { ChannelData } from "~/db/types";
 import {
   decodeShareData,
   encodeShareData,
   saveComposition,
-  validateChannels,
+  normalizeChannels,
 } from "~/services/share.server";
 import { getUserId } from "~/services/session.server";
 import { ShareModal } from "~/components/ShareModal";
@@ -39,7 +40,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const dataParam = url.searchParams.get("data");
 
-  let initialChannels: { pattern: string; sample: string }[] = [];
+  let initialChannels: ChannelData[] = [];
   let initialBpm = 120;
 
   if (dataParam) {
@@ -75,8 +76,8 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     try {
-      const channels = JSON.parse(channelsJson);
-      if (!validateChannels(channels)) {
+      const channels = normalizeChannels(JSON.parse(channelsJson));
+      if (!channels) {
         return json({ error: "Dados de canais inválidos" }, { status: 400 });
       }
       const result = await saveComposition(
@@ -99,8 +100,8 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     try {
-      const channels = JSON.parse(channelsJson);
-      if (!validateChannels(channels)) {
+      const channels = normalizeChannels(JSON.parse(channelsJson));
+      if (!channels) {
         return json({ error: "Dados de canais inválidos" }, { status: 400 });
       }
       const encoded = encodeShareData({ channels, bpm });
@@ -116,11 +117,29 @@ export async function action({ request }: ActionFunctionArgs) {
   return json({ error: "Ação desconhecida" }, { status: 400 });
 }
 
+// Estado canônico de um canal: a intenção ({pulses, steps, offset}), nunca a
+// string binária resultante — o padrão é sempre derivado via resolvePattern.
 type ChannelType = {
   id: number;
-  pattern: string;
+  pulses: number;
+  steps: number;
+  offset: number;
+  customPattern?: string;
   sample: string;
+  volume: number;
+  muted: boolean;
 };
+
+const toChannelType = (c: ChannelData, id: number): ChannelType => ({
+  id,
+  pulses: c.pulses,
+  steps: c.steps,
+  offset: c.offset,
+  customPattern: c.customPattern,
+  sample: c.sample,
+  volume: c.volume ?? 100,
+  muted: c.muted ?? false,
+});
 
 export default function Index() {
   const { initialChannels, initialBpm, isLoggedIn } =
@@ -135,11 +154,7 @@ export default function Index() {
 
   const [channels, setChannels] = useState<ChannelType[]>(() => {
     // Initialize with channels from URL if present
-    return initialChannels.map((c, i) => ({
-      id: Date.now() + i,
-      pattern: c.pattern,
-      sample: c.sample,
-    }));
+    return initialChannels.map((c, i) => toChannelType(c, Date.now() + i));
   });
 
   const [bpm, setBpm] = useState(initialBpm);
@@ -156,11 +171,7 @@ export default function Index() {
   useEffect(() => {
     if (initialChannels.length > 0) {
       setChannels(
-        initialChannels.map((c, i) => ({
-          id: Date.now() + i,
-          pattern: c.pattern,
-          sample: c.sample,
-        }))
+        initialChannels.map((c, i) => toChannelType(c, Date.now() + i))
       );
       setBpm(initialBpm);
       setSearchParams({}, { replace: true });
@@ -227,29 +238,16 @@ export default function Index() {
   };
 
   const handleCreate = () => {
-    const isEuclidian = new RegExp("^(\\d+),(\\d+)$");
-    const isBinary = new RegExp("^[0-1]{1,}$");
-    let necklace: (0 | 1)[];
-
-    if (isEuclidian.test(pattern)) {
-      const [pulse, steps] = pattern
-        .split(",")
-        .map((number) => parseInt(number))
-        .sort((a, b) => a - b);
-
-      necklace = createPattern(pulse, steps);
-    } else if (isBinary.test(pattern)) {
-      necklace = createPattern(pattern);
-    } else {
-      throw Error("Padrão inválido!");
-    }
+    const source = parsePatternInput(pattern);
 
     setChannels([
       ...channels,
       {
         id: Date.now(),
-        pattern: necklace.join(""),
+        ...source,
         sample,
+        volume: 100,
+        muted: false,
       },
     ]);
     const transport = Tone.getTransport();
@@ -274,14 +272,17 @@ export default function Index() {
       )
     );
 
+  // Edição manual (clique nos steps do Guia): re-infere a origem — se a nova
+  // string for um euclidiano (rotacionado), o canal volta a ser
+  // {pulses, steps, offset}; senão vira customPattern
   const handleEditPattern = (id: number, pattern: string) => {
+    const source = inferPatternSource(pattern);
     setChannels(
       channels.map((p) =>
         p.id == id
-          ? {
-              ...p,
-              pattern,
-            }
+          ? // customPattern entra explicitamente para limpar um custom
+            // anterior quando a nova string volta a ser euclidiana
+            { ...p, ...source, customPattern: source.customPattern }
           : p
       )
     );
@@ -291,6 +292,21 @@ export default function Index() {
       transport.start();
     }
   };
+
+  const handleEditOffset = (id: number, offset: number) => {
+    setChannels(channels.map((p) => (p.id == id ? { ...p, offset } : p)));
+    const transport = Tone.getTransport();
+    if (transport.state === "started") {
+      transport.stop();
+      transport.start();
+    }
+  };
+
+  const handleEditVolume = (id: number, volume: number) =>
+    setChannels(channels.map((p) => (p.id == id ? { ...p, volume } : p)));
+
+  const handleEditMuted = (id: number, muted: boolean) =>
+    setChannels(channels.map((p) => (p.id == id ? { ...p, muted } : p)));
   const handlePlay = () => Tone.getTransport().start();
 
   const handlePause = () => Tone.getTransport().stop();
@@ -301,8 +317,13 @@ export default function Index() {
 
   const handleShare = () => {
     const channelsData = channels.map((c) => ({
-      pattern: c.pattern,
+      pulses: c.pulses,
+      steps: c.steps,
+      offset: c.offset,
+      customPattern: c.customPattern,
       sample: c.sample,
+      volume: c.volume,
+      muted: c.muted,
     }));
 
     fetcher.submit(
@@ -322,8 +343,13 @@ export default function Index() {
     }
 
     const channelsData = channels.map((c) => ({
-      pattern: c.pattern,
+      pulses: c.pulses,
+      steps: c.steps,
+      offset: c.offset,
+      customPattern: c.customPattern,
       sample: c.sample,
+      volume: c.volume,
+      muted: c.muted,
     }));
 
     fetcher.submit(
@@ -430,6 +456,9 @@ export default function Index() {
             onDelete={handleDelete}
             onEditInstrument={handleEditInstrument}
             onEditPattern={handleEditPattern}
+            onEditOffset={handleEditOffset}
+            onEditVolume={handleEditVolume}
+            onEditMuted={handleEditMuted}
           />
         ))}
       </div>

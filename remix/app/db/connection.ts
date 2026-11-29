@@ -2,14 +2,16 @@ import { Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
 import type { Database } from "./types";
 
-const isLocalhost =
-  process.env.DATABASE_URL.includes("localhost") ||
-  process.env.DATABASE_URL.includes("127.0.0.1");
+const databaseUrl = process.env.DATABASE_URL ?? "";
+const disableSsl =
+  databaseUrl.includes("localhost") ||
+  databaseUrl.includes("127.0.0.1") ||
+  databaseUrl.includes("sslmode=disable");
 
 const dialect = new PostgresDialect({
   pool: new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: isLocalhost ? false : { rejectUnauthorized: false },
+    connectionString: databaseUrl,
+    ssl: disableSsl ? false : { rejectUnauthorized: false },
   }),
 });
 

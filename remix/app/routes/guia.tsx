@@ -6,7 +6,7 @@ import { Button } from "~/components/button";
 import * as Tone from "tone";
 import { useEffect, useRef, useState } from "react";
 import { Channel } from "~/components/Channel";
-import { createPattern } from "~/framework/patterns";
+import { inferPatternSource, parsePatternInput } from "~/framework/patterns";
 import { instruments } from "~/framework/instruments";
 
 export const meta: MetaFunction = () => {
@@ -65,29 +65,16 @@ export default function Index() {
   };
 
   const handleCreate = () => {
-    const isEuclidian = new RegExp("^(\\d+),(\\d+)$");
-    const isBinary = new RegExp("^[0-1]{1,}$");
-    let necklace: (0 | 1)[];
-
-    if (isEuclidian.test(pattern)) {
-      const [pulse, steps] = pattern
-        .split(",")
-        .map((number) => parseInt(number))
-        .sort((a, b) => a - b);
-
-      necklace = createPattern(pulse, steps);
-    } else if (isBinary.test(pattern)) {
-      necklace = createPattern(pattern);
-    } else {
-      throw Error("Padrão inválido!");
-    }
+    const source = parsePatternInput(pattern);
 
     setChannels([
       ...channels,
       {
         id: Date.now(),
-        pattern: necklace.join(""),
+        ...source,
         sample,
+        volume: 100,
+        muted: false,
       },
     ]);
     const transport = Tone.getTransport();
@@ -113,13 +100,11 @@ export default function Index() {
     );
 
   const handleEditPattern = (id: number, pattern: string) => {
+    const source = inferPatternSource(pattern);
     setChannels(
       channels.map((p) =>
         p.id == id
-          ? {
-              ...p,
-              pattern,
-            }
+          ? { ...p, ...source, customPattern: source.customPattern }
           : p,
       ),
     );
@@ -129,6 +114,21 @@ export default function Index() {
       transport.start();
     }
   };
+
+  const handleEditOffset = (id: number, offset: number) => {
+    setChannels(channels.map((p) => (p.id == id ? { ...p, offset } : p)));
+    const transport = Tone.getTransport();
+    if (transport.state === "started") {
+      transport.stop();
+      transport.start();
+    }
+  };
+
+  const handleEditVolume = (id: number, volume: number) =>
+    setChannels(channels.map((p) => (p.id == id ? { ...p, volume } : p)));
+
+  const handleEditMuted = (id: number, muted: boolean) =>
+    setChannels(channels.map((p) => (p.id == id ? { ...p, muted } : p)));
   const handlePlay = () => Tone.getTransport().start();
 
   const handlePause = () => Tone.getTransport().stop();
@@ -209,6 +209,9 @@ export default function Index() {
             onDelete={handleDelete}
             onEditInstrument={handleEditInstrument}
             onEditPattern={handleEditPattern}
+            onEditOffset={handleEditOffset}
+            onEditVolume={handleEditVolume}
+            onEditMuted={handleEditMuted}
           />
         ))}
       </div>

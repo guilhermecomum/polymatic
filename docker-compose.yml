@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-polymatic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-polymatic}
+      POSTGRES_DB: ${POSTGRES_DB:-polymatic}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-polymatic} -d ${POSTGRES_DB:-polymatic}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ./remix
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-5173}:5173"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-polymatic}:${POSTGRES_PASSWORD:-polymatic}@db:5432/${POSTGRES_DB:-polymatic}?sslmode=disable
+      SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-me}
+      APP_URL: ${APP_URL:-http://localhost:5173}
+    volumes:
+      - ./remix:/app
+      - remix_node_modules:/app/node_modules
+
+volumes:
+  postgres_data:
+  remix_node_modules:

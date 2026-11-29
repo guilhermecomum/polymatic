@@ -4,9 +4,30 @@
 
 ## Development
 
-Run the dev server:
+### With Docker Compose (recommended)
 
-```shellscript
+From the repository root, start PostgreSQL, run migrations, and launch the dev server:
+
+```sh
+docker compose up --build
+```
+
+The app will be available at `http://localhost:5173`.
+
+### Running the app on your host (DB only in Docker)
+
+Start only PostgreSQL from the repository root:
+
+```sh
+docker compose up -d db
+```
+
+Then configure your local environment, run migrations, and start the dev server from `remix/`:
+
+```sh
+cp .env.example .env
+set -a && source .env && set +a
+npm run db:migrate
 npm run dev
 ```
 

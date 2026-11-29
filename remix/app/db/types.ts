@@ -10,6 +10,17 @@ export interface User {
 }
 
 export interface ChannelData {
+  pulses: number;
+  steps: number;
+  offset: number;
+  customPattern?: string;
+  sample: string;
+  volume?: number;
+  muted?: boolean;
+}
+
+// Formato v1 (string binária), ainda presente em links e linhas antigas do banco
+export interface LegacyChannelData {
   pattern: string;
   sample: string;
 }

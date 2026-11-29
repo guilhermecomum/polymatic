@@ -2,15 +2,19 @@ import { Button } from "~/components/button";
 import { TrashIcon } from "@heroicons/react/16/solid";
 import Guia from "./Guia";
 import * as Tone from "tone";
-import { useEffect, useRef, useState } from "react";
-import { createPattern, shiftPattern } from "~/framework/patterns";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { resolvePattern } from "~/framework/patterns";
 import { instruments } from "~/framework/instruments";
-import { cx } from "~/framework/utils";
 
 type Channel = {
   id: number;
-  pattern: string;
+  pulses: number;
+  steps: number;
+  offset: number;
+  customPattern?: string;
   sample: string;
+  volume: number;
+  muted: boolean;
 };
 
 function Channel({
@@ -18,22 +22,28 @@ function Channel({
   onDelete,
   onEditInstrument,
   onEditPattern,
+  onEditOffset,
+  onEditVolume,
+  onEditMuted,
 }: {
   track: Channel;
-  onDelete: any;
-  onEditInstrument: any;
-  onEditPattern: any;
+  onDelete: (id: number) => void;
+  onEditInstrument: (id: number, sample: string) => void;
+  onEditPattern: (id: number, pattern: string) => void;
+  onEditOffset: (id: number, offset: number) => void;
+  onEditVolume: (id: number, volume: number) => void;
+  onEditMuted: (id: number, muted: boolean) => void;
 }) {
-  const { pattern, id, sample } = track;
+  const { id, sample, offset, volume, muted } = track;
   const [currentStep, setCurrentStep] = useState<number>(0);
-  const [volume, setVolume] = useState<number>(100);
-  const [muted, setMuted] = useState<boolean>(false);
-  const [shift, setShift] = useState(0);
 
   const playerRef = useRef<Tone.Player | null>(null);
   const sequenceRef = useRef<Tone.Sequence | null>(null);
   const channelRef = useRef<Tone.Channel | null>(null);
-  const necklace = createPattern(pattern);
+  // O padrão binário é sempre derivado do estado canônico
+  // {pulses, steps, offset, customPattern?} — nunca armazenado
+  const necklace = resolvePattern(track);
+  const pattern = necklace.join("");
   const size = necklace.length;
 
   useEffect(() => {
@@ -107,17 +117,17 @@ function Channel({
         console.error("Error during cleanup:", error);
       }
     };
-  }, [pattern, sample, necklace.length, volume, muted]);
+  }, [pattern, sample, size, volume, muted]);
 
   const handleDelete = () => {
     onDelete(id);
   };
 
-  const toggleMute = (e) => {
+  const toggleMute = (e: ChangeEvent<HTMLInputElement>) => {
     channelRef.current?.set({
       mute: e.target.checked,
     });
-    setMuted(e.target.checked);
+    onEditMuted(id, e.target.checked);
   };
 
   const handleEdit = (id: number, sample: string) =>
@@ -133,14 +143,11 @@ function Channel({
     channelRef.current?.set({
       volume: percentToDb(value),
     });
-    setVolume(value);
+    onEditVolume(id, value);
   };
 
   const handleRotate = (value: number) => {
-    const isIncreasing = value > shift;
-    setShift(value);
-    const rotatePattern = shiftPattern(necklace, isIncreasing);
-    onEditPattern(id, rotatePattern.join(""));
+    onEditOffset(id, value);
   };
 
   return (
@@ -163,9 +170,9 @@ function Channel({
               id="rotation"
               name="rotation"
               min={0}
-              max={pattern.length - 1}
+              max={Math.max(size - 1, 0)}
               step={1}
-              value={shift}
+              value={offset}
               onChange={(e) => handleRotate(Number(e.target.value))}
             />
           </div>
