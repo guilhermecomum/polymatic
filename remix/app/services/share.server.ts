@@ -201,6 +201,12 @@ function parseStoredChannels(raw: unknown): ChannelData[] {
   }
 }
 
+// Normalize APP_URL by stripping any trailing slashes
+export function getAppUrl(): string {
+  const raw = process.env.APP_URL?.trim() || "http://localhost:5173";
+  return raw.replace(/\/+$/, "");
+}
+
 // Validate redirectTo to prevent open redirects
 export function safeRedirectTo(redirectTo: unknown): string {
   if (

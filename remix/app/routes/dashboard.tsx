@@ -7,6 +7,7 @@ import { json } from "@remix-run/node";
 import { Link, useFetcher, useLoaderData } from "@remix-run/react";
 import { requireUser } from "~/services/session.server";
 import {
+  getAppUrl,
   getCompositionsByUser,
   getFoldersByUser,
   createFolder,
@@ -33,7 +34,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const user = await requireUser(request);
   const compositions = await getCompositionsByUser(user.id);
   const folders = await getFoldersByUser(user.id);
-  const appUrl = process.env.APP_URL || "http://localhost:5173";
+  const appUrl = getAppUrl();
 
   return json({ user, compositions, folders, appUrl });
 }

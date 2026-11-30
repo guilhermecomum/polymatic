@@ -23,6 +23,7 @@ import {
   SHARE_FORMAT_VERSION,
   encodeShareData,
   decodeShareData,
+  getAppUrl,
   parseLegacyGuias,
   normalizeChannels,
   getCompositionBySlug,
@@ -333,5 +334,22 @@ describe("on-read DB migration", () => {
     mockExecute.mockResolvedValueOnce([v1Row]);
     const results = await getCompositionsByFolder("folder-1");
     expect(results[0].channels).toEqual(expectedChannels);
+  });
+});
+
+describe("getAppUrl", () => {
+  it("strips trailing slashes from APP_URL", () => {
+    const prev = process.env.APP_URL;
+    try {
+      process.env.APP_URL = "https://polymatic.com.br/";
+      expect(getAppUrl()).toBe("https://polymatic.com.br");
+      process.env.APP_URL = "https://polymatic.com.br///";
+      expect(getAppUrl()).toBe("https://polymatic.com.br");
+      delete process.env.APP_URL;
+      expect(getAppUrl()).toBe("http://localhost:5173");
+    } finally {
+      if (prev === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = prev;
+    }
   });
 });

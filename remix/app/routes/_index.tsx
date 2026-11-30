@@ -23,6 +23,7 @@ import type { ChannelData } from "~/db/types";
 import {
   decodeShareData,
   encodeShareData,
+  getAppUrl,
   saveComposition,
   normalizeChannels,
 } from "~/services/share.server";
@@ -105,7 +106,7 @@ export async function action({ request }: ActionFunctionArgs) {
         return json({ error: "Dados de canais inválidos" }, { status: 400 });
       }
       const encoded = encodeShareData({ channels, bpm });
-      const appUrl = process.env.APP_URL || "http://localhost:5173";
+      const appUrl = getAppUrl();
       const shareUrl = `${appUrl}/?data=${encoded}`;
 
       return json({ success: true, shareUrl });
