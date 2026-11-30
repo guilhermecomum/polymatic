@@ -10,6 +10,7 @@ import {
 import type { LinksFunction, LoaderFunctionArgs } from "@remix-run/node";
 import { json } from "@remix-run/node";
 import { getUser } from "~/services/session.server";
+import { canAccessBlog } from "~/services/blog.server";
 import { UserMenu } from "~/components/UserMenu";
 import "./tailwind.css";
 
@@ -28,7 +29,7 @@ export const links: LinksFunction = () => [
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const user = await getUser(request);
-  return json({ user });
+  return json({ user, showBlog: canAccessBlog(user) });
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -63,7 +64,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const { user } = useLoaderData<typeof loader>();
+  const { user, showBlog } = useLoaderData<typeof loader>();
 
   return (
     <>
@@ -84,8 +85,16 @@ export default function App() {
           >
             Mapa
           </Link>
+          {showBlog && (
+            <Link
+              className="text-sm text-zinc-300 hover:text-white transition"
+              to="/blog"
+            >
+              Blog
+            </Link>
+          )}
         </div>
-        <UserMenu user={user} />
+        <UserMenu user={user} showBlog={showBlog} />
       </div>
       <Outlet />
     </>

@@ -120,6 +120,55 @@ function frequencyToNote(
   return { note: `${noteName}${octave}`, cents };
 }
 
+function getIntervalVector(pattern: (0 | 1)[]): number[] {
+  const onsets: number[] = [];
+  for (let i = 0; i < pattern.length; i++) {
+    if (pattern[i] === 1) onsets.push(i);
+  }
+  if (onsets.length === 0) return [];
+  if (onsets.length === 1) return [pattern.length];
+
+  const intervals: number[] = [];
+  for (let i = 0; i < onsets.length; i++) {
+    const current = onsets[i];
+    const next = i + 1 < onsets.length ? onsets[i + 1] : onsets[0] + pattern.length;
+    intervals.push(next - current);
+  }
+  return intervals;
+}
+
+function toBoxNotation(pattern: (0 | 1)[]): string {
+  return `[${pattern.map((b) => (b === 1 ? "x" : ".")).join(" ")}]`;
+}
+
+function getBjorklundSteps(pulses: number, steps: number): string[][] {
+  if (steps < 1 || pulses < 0 || pulses > steps) return [];
+  let head: string[] = Array.from({ length: pulses }, () => "1");
+  let remainder: string[] = Array.from({ length: steps - pulses }, () => "0");
+
+  const history: string[][] = [[...head, ...remainder]];
+
+  while (head.length > 0 && remainder.length > 1) {
+    const minLen = Math.min(head.length, remainder.length);
+    const nextHead: string[] = [];
+    for (let i = 0; i < minLen; i++) {
+      nextHead.push(head[i] + remainder[i]);
+    }
+
+    if (minLen === head.length) {
+      remainder = remainder.slice(minLen);
+      head = nextHead;
+    } else {
+      remainder = head.slice(minLen);
+      head = nextHead;
+    }
+
+    history.push([...head, ...remainder]);
+  }
+
+  return history;
+}
+
 export {
   MAX_STEPS,
   PITCH_THRESHOLD_HZ,
@@ -131,5 +180,8 @@ export {
   getPulseFrequency,
   getStepFrequency,
   frequencyToNote,
+  getIntervalVector,
+  toBoxNotation,
+  getBjorklundSteps,
 };
 export type { PatternSource };

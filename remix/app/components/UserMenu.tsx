@@ -11,9 +11,10 @@ interface UserMenuProps {
     is_admin?: boolean;
     is_cartographer?: boolean;
   } | null;
+  showBlog?: boolean;
 }
 
-export function UserMenu({ user }: UserMenuProps) {
+export function UserMenu({ user, showBlog = false }: UserMenuProps) {
   if (!user) {
     return (
       <div className="flex items-center space-x-2">
@@ -66,6 +67,20 @@ export function UserMenu({ user }: UserMenuProps) {
                 </Link>
               )}
             </MenuItem>
+            {showBlog && (
+              <MenuItem>
+                {({ focus }) => (
+                  <Link
+                    to="/blog/studio"
+                    className={`${
+                      focus ? "bg-gray-700" : ""
+                    } block px-4 py-2 text-sm text-gray-300`}
+                  >
+                    Meu Blog / Estúdio
+                  </Link>
+                )}
+              </MenuItem>
+            )}
             {(user.is_admin || user.is_cartographer) && (
               <MenuItem>
                 {({ focus }) => (

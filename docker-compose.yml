@@ -37,6 +37,7 @@ services:
       MAPBOX_ACCESS_TOKEN: ${MAPBOX_ACCESS_TOKEN:-}
       MAPBOX_STYLE_URL: ${MAPBOX_STYLE_URL:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      BLOG_PUBLIC: ${BLOG_PUBLIC:-false}
     volumes:
       - ./remix:/app
       - remix_node_modules:/app/node_modules

@@ -8,5 +8,7 @@ export type {
   MapEntry,
   MapRoute,
   MapRouteEntry,
+  Blog,
+  BlogPost,
 } from './types';
 export { migrateToLatest, migrateDown } from './migrator';

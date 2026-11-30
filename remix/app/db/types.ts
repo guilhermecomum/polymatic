@@ -79,6 +79,31 @@ export interface MapRouteEntry {
   position: number;
 }
 
+export interface Blog {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  user_id: string | null;
+  is_official: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface BlogPost {
+  id: string;
+  blog_id: string;
+  author_id: string | null;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  content: string;
+  published: Generated<boolean>;
+  published_at: Date | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   users: User;
   compositions: Composition;
@@ -86,4 +111,6 @@ export interface Database {
   map_entries: MapEntry;
   map_routes: MapRoute;
   map_route_entries: MapRouteEntry;
+  blogs: Blog;
+  blog_posts: BlogPost;
 }
